@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Life Skill Tracker - Full System (Single File)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        /* === CSS STYLE === */
+        :root {
+            --bg-color: #0d1b2a;
+            --primary-color: #bf40bf; 
+            --primary-glow: #d65add;
+            --text-color: #ffffff;
+            --card-border: 2px solid var(--primary-color);
+            --diff-easy: #4caf50; 
+            --diff-medium: #ff9800; 
+            --diff-hard: #f44336;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background-color: var(--bg-color); color: var(--text-color); font-family: 'Kanit', sans-serif; padding: 20px; min-height: 100vh; }
+
+        .hidden { display: none !important; }
+
+        /* Header */
+        header { text-align: center; border-bottom: 1px solid #333; padding-bottom: 20px; position: relative; }
+        header h1 { color: var(--primary-color); text-transform: uppercase; letter-spacing: 2px; margin: 0; }
+        .logo-group { position: absolute; right: 0; top: 0; text-align: right; }
+        .logo-text { font-size: 1.5rem; font-weight: bold; color: var(--primary-color); }
+        .logo-sub { font-size: 0.7rem; color: #aaa; }
+
+        /* Dashboard Layout */
+        .dashboard-container { display: grid; grid-template-columns: 240px 1fr; gap: 30px; margin-top: 40px; }
+
+        /* Sidebar */
+        .sidebar { background: rgba(255,255,255,0.02); padding: 20px; border-radius: 10px; height: fit-content; }
+        .profile-pic { width: 100px; height: 100px; background-color: var(--primary-color); border-radius: 50%; display: flex; justify-content: center; align-items: center; font-weight: bold; font-size: 1.2rem; margin: 0 auto 10px; border: 3px solid white; box-shadow: 0 0 15px var(--primary-color); }
+        .level-label { text-align:center; color:#888; margin-bottom: 5px; font-size: 0.9rem; }
+        .level-display { font-size: 2.5rem; font-weight: bold; color: var(--primary-color); text-align: center; margin-bottom: 20px; text-shadow: 0 0 10px rgba(191, 64, 191, 0.3); }
+        .sidebar hr { border: 0; border-top: 1px solid #444; margin: 15px 0; }
+        
+        .stat-list { list-style: none; }
+        .stat-item { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 0.9rem; color: #ccc; }
+        .stat-item span:last-child { color: white; font-weight: bold; }
+        
+        .reset-btn { margin-top:20px; width:100%; background:#333; border:none; color:#777; padding:10px; cursor:pointer; font-family: 'Kanit'; transition: 0.3s; border-radius: 5px; }
+        .reset-btn:hover { color: #fff; background: #444; }
+
+        /* EXP Bar */
+        .exp-row { display: flex; align-items: center; gap: 15px; margin-bottom: 20px; }
+        .exp-label { font-weight:bold; font-size:1.2rem; white-space: nowrap; }
+        .progress-track { flex-grow: 1; background: #333; height: 35px; border-radius: 17px; position: relative; overflow: hidden; border: 1px solid #555; }
+        .progress-track.dark { background: black; border: none; height: 20px; border-radius: 10px; } /* สำหรับหน้า Detail */
+        .progress-fill { background: linear-gradient(90deg, var(--primary-color), var(--primary-glow)); height: 100%; width: 0%; transition: width 0.5s ease-out; }
+        .progress-text { position: absolute; width: 100%; height: 100%; top: 0; left: 0; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 1.1rem; text-shadow: 1px 1px 3px rgba(0,0,0,0.8); z-index: 2; }
+
+        /* Filters & Search */
+        .filters { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .btn-filter { background: transparent; border: 1px solid var(--primary-color); color: white; padding: 5px 15px; cursor: pointer; border-radius: 20px; transition: 0.3s; font-family: 'Kanit'; }
+        .btn-filter.active, .btn-filter:hover { background: var(--primary-color); }
+        .search-bar { width: 100%; border: 2px solid var(--primary-color); background: transparent; padding: 10px; color: white; margin-bottom: 20px; border-radius: 5px; font-family: 'Kanit'; font-size: 1rem; }
+
+        /* Cards */
+        .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+        .card { border: var(--card-border); padding: 20px; background: rgba(13, 27, 42, 0.8); transition: 0.3s; position: relative; display: flex; flex-direction: column; justify-content: space-between; min-height: 250px; cursor: pointer; border-radius: 8px; }
+        .card:hover { transform: translateY(-5px); box-shadow: 0 0 15px rgba(191, 64, 191, 0.4); }
+        .difficulty-badge { position: absolute; top: 10px; right: 10px; padding: 2px 8px; font-size: 0.7rem; border-radius: 4px; font-weight: bold; color: #fff; }
+        .cat-badge { font-size:0.8rem; color:var(--primary-color); border:1px solid var(--primary-color); display:inline-block; padding:0 5px; border-radius:4px; margin-bottom:5px; }
+        .card h3 { margin-top: 5px; margin-bottom: 10px; font-size: 1.3rem; }
+        .card-mini-progress { background:#222; height:6px; margin-top:10px; border-radius:3px; overflow: hidden; }
+        .card-mini-fill { background:var(--primary-color); height:100%; width:0%; }
+        .card-footer { margin-top:15px; display:flex; justify-content:space-between; align-items:center; }
+        .card-exp { font-weight:bold; color:var(--primary-glow); }
+
+        /* Detail Page */
+        #detail-page { padding: 40px; max-width: 800px; margin: 0 auto; }
+        .back-btn { font-size: 1.2rem; color: var(--primary-color); cursor: pointer; margin-bottom: 20px; display: inline-flex; align-items: center; gap: 10px; transition: 0.3s; }
+        .back-btn:hover { text-shadow: 0 0 5px var(--primary-color); transform: translateX(-5px); }
+
+        .detail-header { text-align: center; margin-bottom: 30px; }
+        .detail-header h2 { font-size: 2rem; border: 2px solid var(--primary-color); display: inline-block; padding: 10px 40px; background: #0d1b2a; margin-bottom: 10px; border-radius: 5px; }
+        .detail-sub { color: #ccc; }
+        .detail-sub span { font-weight: bold; color: white; }
+
+        .progress-box { background: #1b263b; padding: 20px; border-radius: 10px; border: 1px solid #444; margin-bottom: 30px; }
+        .progress-header { display: flex; justify-content: space-between; margin-bottom: 10px; font-weight: bold; }
+
+        .desc-box { margin-bottom: 30px; }
+        .desc-box h3 { color: #aaa; border-bottom: 1px dashed #555; padding-bottom: 5px; margin-bottom: 15px; font-size: 1.1rem; }
+        .desc-box p { line-height: 1.8; color: #eee; font-size: 1.1rem; }
+
+        .action-box { border: 3px solid var(--primary-color); padding: 25px; background: rgba(191, 64, 191, 0.05); display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; border-radius: 8px; }
+        .action-box h4 { font-size: 1.5rem; color: var(--primary-glow); margin-bottom: 5px; }
+        .cooldown-text { font-size: 0.9rem; color: #bbb; }
+
+        .success-btn { background: var(--primary-color); color: white; border: none; padding: 12px 40px; font-size: 1.2rem; font-weight: bold; cursor: pointer; box-shadow: 0 0 15px var(--primary-color); transition: 0.2s; border-radius: 5px; font-family: 'Kanit'; text-transform: uppercase; }
+        .success-btn:hover { transform: scale(1.05); background: var(--primary-glow); }
+        .success-btn:disabled { background: #555; cursor: not-allowed; box-shadow: none; transform: none; }
+
+        /* Animations */
+        .max-level-glow { color: #ffd700 !important; text-shadow: 0 0 10px #ffd700; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+
+        /* Alert Box */
+        .alert-box { position: fixed; bottom: 30px; right: 30px; background: #222; border-left: 5px solid var(--primary-color); padding: 20px 30px; color: white; display: none; z-index: 100; box-shadow: 0 5px 20px rgba(0,0,0,0.5); font-size: 1.1rem; animation: slideIn 0.5s; }
+        @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+
+        @media(max-width: 768px) {
+            .dashboard-container { grid-template-columns: 1fr; }
+            .action-box { flex-direction: column; text-align: center; }
+            header h1 { font-size: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="dashboard-page">
+        <header>
+            <h1>Life Skill Tracker</h1>
+            <div class="logo-group">
+                <div class="logo-text">LST</div>
+                <div class="logo-sub">SYSTEM ON</div>
+            </div>
+        </header>
+
+        <div class="dashboard-container">
+            <aside class="sidebar">
+                <div class="profile-pic">Player</div>
+                <div class="level-label">Current Level</div>
+                <div class="level-display" id="user-level">0</div>
+                <hr>
+                <ul class="stat-list">
+                    <li class="stat-item"><span>Mental</span> <span id="stat-mental">0</span></li>
+                    <li class="stat-item"><span>Physical</span> <span id="stat-physical">0</span></li>
+                    <li class="stat-item"><span>Academic</span> <span id="stat-academic">0</span></li>
+                    <li class="stat-item"><span>Cognitive</span> <span id="stat-cognitive">0</span></li>
+                    <li class="stat-item"><span>Life Skills</span> <span id="stat-lifeskill">0</span></li>
+                </ul>
+                <button onclick="resetSystem()" class="reset-btn">[Reset System]</button>
+            </aside>
+
+            <main>
+                <div class="exp-row">
+                    <div class="exp-label">EXP รวม</div>
+                    <div class="progress-track">
+                        <div class="progress-fill" id="total-exp-fill"></div>
+                        <span class="progress-text" id="total-exp-text">0 / 50</span>
+                    </div>
+                </div>
+
+                <div class="filters">
+                    <button class="btn-filter active" onclick="filterCat('all', this)">All</button>
+                    <button class="btn-filter" onclick="filterCat('Mental', this)">Mental</button>
+                    <button class="btn-filter" onclick="filterCat('Physical', this)">Physical</button>
+                    <button class="btn-filter" onclick="filterCat('Academic', this)">Academic</button>
+                    <button class="btn-filter" onclick="filterCat('Cognitive', this)">Cognitive</button>
+                    <button class="btn-filter" onclick="filterCat('Life Skills', this)">Life Skills</button>
+                </div>
+
+                <input type="text" class="search-bar" id="search-input" placeholder="ค้นหาโปรแกรมฝึก..." onkeyup="renderCards()">
+
+                <div class="card-grid" id="card-container">
+                    </div>
+            </main>
+        </div>
+    </div>
+
+    <div id="detail-page" class="hidden">
+        <div onclick="goBack()" class="back-btn"><i class="fas fa-arrow-left"></i> กลับหน้าหลัก</div>
+        
+        <div class="detail-header">
+            <h2 id="dt-title">Title</h2>
+            <div class="detail-sub">Difficulty: <span id="dt-diff">Easy</span> | Reward: <span id="dt-exp">10</span> EXP</div>
+        </div>
+
+        <div class="progress-box">
+            <div class="progress-header">
+                <span>Progress (ความคืบหน้า)</span>
+                <span id="dt-progress-text">0 / 10 บท</span>
+            </div>
+            <div class="progress-track dark">
+                <div class="progress-fill" id="dt-progress-fill"></div>
+            </div>
+        </div>
+
+        <div class="desc-box">
+            <h3>ภารกิจประจำบทนี้</h3>
+            <p id="dt-desc">Description...</p>
+        </div>
+
+        <div class="action-box">
+            <div>
+                <h4 id="dt-task">บทที่ 1</h4>
+                <div class="cooldown-text">*ทำได้วันละ 1 ครั้งเท่านั้น (Cooldown 24 ชม.)</div>
+            </div>
+            <button class="success-btn" id="btn-complete" onclick="handleSuccess()">SUCCESS</button>
+        </div>
+    </div>
+
+    <div id="alert-box" class="alert-box">Notification Message</div>
+
+    <script>
+        // --- CONFIGURATION ---
+        const MAX_LEVEL = 40;
+        const DIFFICULTY = { "Easy": 10, "Medium": 20, "Hard": 30 };
+        const LEVEL_BASE_EXP = 50; // เริ่มต้นที่ 0/50
+        const LEVEL_STEP_EXP = 20; // เพิ่มทีละ 20
+
+        // ฐานข้อมูลโปรแกรมฝึก (Database) พร้อม Step 1-10 แบบละเอียด
+        const dbPrograms = [
+            {
+                id: 1, 
+                title: "นั่งสมาธิเคลียร์ใจ", 
+                category: "Mental", 
+                diff: "Easy",
+                // steps: รายการฝึก 10 บทที่ไม่ซ้ำกัน
+                steps: [
+                    "บทที่ 1: เริ่มต้นกำหนดลมหายใจเข้า-ออก (5 นาที)",
+                    "บทที่ 2: ฝึกหายใจยาวและลึกเพื่อผ่อนคลาย (7 นาที)",
+                    "บทที่ 3: กำหนดสติรู้ตัวทั่วพร้อม ร่างกาย (10 นาที)",
+                    "บทที่ 4: ฝึกสมาธิพร้อมนับลมหายใจ 1-10 (10 นาที)",
+                    "บทที่ 5: การนั่งสมาธิและแผ่เมตตาให้ตนเอง (15 นาที)",
+                    "บทที่ 6: การเฝ้าสังเกตความคิดที่เข้ามาแล้วปล่อยไป (15 นาที)",
+                    "บทที่ 7: ฝึกการจดจ่อที่จุดเดียว (Focusing) (20 นาที)",
+                    "บทที่ 8: การสแกนความรู้สึกทั่วร่างกาย (Body Scan) (20 นาที)",
+                    "บทที่ 9: นั่งสมาธิขั้นสูง ตัดสิ่งรบกวนภายนอก (25 นาที)",
+                    "บทที่ 10: สมาธิภาวนาเต็มรูปแบบเพื่อจิตใจที่ตื่นรู้ (30 นาที)"
+                ]
+            },
+            {
+                id: 2, 
+                title: "วิดพื้นสร้างกล้ามเนื้อ", 
+                category: "Physical", 
+                diff: "Medium",
+                steps: [
+                    "บทที่ 1: วิดพื้นท่ามาตรฐาน 5 ครั้ง (2 เซ็ต)",
+                    "บทที่ 2: วิดพื้นท่ามาตรฐาน 8 ครั้ง (2 เซ็ต)",
+                    "บทที่ 3: วิดพื้นท่ามาตรฐาน 10 ครั้ง (3 เซ็ต)",
+                    "บทที่ 4: วิดพื้นวางมือกว้าง (Wide Grip) 10 ครั้ง (3 เซ็ต)",
+                    "บทที่ 5: วิดพื้นวางมือแคบ (Diamond) 5 ครั้ง (3 เซ็ต)",
+                    "บทที่ 6: วิดพื้น 15 ครั้ง ต่อเนื่อง (3 เซ็ต)",
+                    "บทที่ 7: วิดพื้นแบบยกขาข้างหนึ่ง (10 ครั้ง/ข้าง)",
+                    "บทที่ 8: วิดพื้นแบบปรบมือ (Plyometric) 5 ครั้ง (3 เซ็ต)",
+                    "บทที่ 9: วิดพื้น 20 ครั้ง ต่อเนื่อง (4 เซ็ต)",
+                    "บทที่ 10: ทดสอบความแกร่ง: วิดพื้น 100 ครั้ง (รวมเวลาพักให้น้อยที่สุด)"
+                ]
+            },
+            {
+                id: 3, 
+                title: "อ่านบทความวิชาการ", 
+                category: "Academic", 
+                diff: "Hard",
+                steps: [
+                    "บทที่ 1: อ่านบทความสั้น 1 หน้า และไฮไลท์ใจความสำคัญ",
+                    "บทที่ 2: อ่านบทความ 3 หน้า และสรุปด้วยปากเปล่า",
+                    "บทที่ 3: อ่านบทวิจัย 1 เรื่อง และเขียนสรุป 5 บรรทัด",
+                    "บทที่ 4: อ่านข่าวต่างประเทศและแปลศัพท์ที่ไม่รู้ 10 คำ",
+                    "บทที่ 5: อ่านบทความเชิงวิเคราะห์ และเขียน Mind Map สรุป",
+                    "บทที่ 6: อ่านหนังสือเรียนล่วงหน้า 1 บท",
+                    "บทที่ 7: ศึกษาประวัติศาสตร์หรือวิทยาศาสตร์ที่สนใจ 30 นาที",
+                    "บทที่ 8: อ่านงานวิจัยฉบับเต็มและวิเคราะห์ข้อดีข้อเสีย",
+                    "บทที่ 9: เขียนบทความสรุปสิ่งที่อ่านมาเผยแพร่หรือจดบันทึก",
+                    "บทที่ 10: อ่านหนังสือจบ 1 เล่ม และเขียนรีวิววิเคราะห์เชิงลึก"
+                ]
+            },
+            {
+                id: 4, 
+                title: "แก้ปริศนา Sudoku", 
+                category: "Cognitive", 
+                diff: "Easy",
+                steps: [
+                    "บทที่ 1: ทำ Sudoku ระดับง่าย (Easy) 1 กระดาน",
+                    "บทที่ 2: ทำ Sudoku ระดับง่าย จับเวลาไม่เกิน 10 นาที",
+                    "บทที่ 3: ทำ Sudoku ระดับปานกลาง (Medium) 1 กระดาน",
+                    "บทที่ 4: เรียนรู้เทคนิค Scanning แถวและคอลัมน์",
+                    "บทที่ 5: ทำ Sudoku ระดับปานกลาง จับเวลาไม่เกิน 15 นาที",
+                    "บทที่ 6: แก้ปริศนาเชาวน์ปัญญาอื่นๆ 1 เกม (เช่น Crossword)",
+                    "บทที่ 7: ทำ Sudoku ระดับยาก (Hard) 1 กระดาน",
+                    "บทที่ 8: ฝึกจำตำแหน่งตัวเลขในตาราง 9x9 (Memory Training)",
+                    "บทที่ 9: ทำ Sudoku ระดับยาก จับเวลาไม่เกิน 20 นาที",
+                    "บทที่ 10: Master Challenge: ทำ Sudoku ระดับ Expert"
+                ]
+            },
+            {
+                id: 5, 
+                title: "จัดการการเงินส่วนตัว", 
+                category: "Life Skills", 
+                diff: "Easy",
+                steps: [
+                    "บทที่ 1: จดบันทึกรายรับ-รายจ่าย ของวันนี้อย่างละเอียด",
+                    "บทที่ 2: แยกหมวดหมู่ค่าใช้จ่าย (อาหาร, เดินทาง, ของใช้)",
+                    "บทที่ 3: สรุปยอดใช้จ่ายย้อนหลัง 3 วัน",
+                    "บทที่ 4: ตั้งงบประมาณการใช้เงินรายวัน (Daily Budget)",
+                    "บทที่ 5: ออมเงิน 10% ของรายรับวันนี้",
+                    "บทที่ 6: ตรวจสอบและยกเลิก Subscription ที่ไม่จำเป็น",
+                    "บทที่ 7: วางแผนการเงินสำหรับเดือนหน้าเบื้องต้น",
+                    "บทที่ 8: ศึกษาวิธีการลงทุนพื้นฐาน (หุ้น, กองทุน, ทองคำ) 30 นาที",
+                    "บทที่ 9: ตั้งเป้าหมายการเงินระยะยาว (1 ปี) และแผนเก็บเงิน",
+                    "บทที่ 10: ทำสรุปบัญชีรายรับ-รายจ่าย ประจำเดือนอย่างสมบูรณ์"
+                ]
+            }
+        ];
+
+        // User Data Initialization
+        let user = { 
+            level: 0, 
+            totalExp: 0, 
+            maxExp: LEVEL_BASE_EXP, 
+            stats: { "Mental": 0, "Physical": 0, "Academic": 0, "Cognitive": 0, "Life Skills": 0 } 
+        };
+        let userProgress = {}; // { progId: { currentStep: 0, lastDate: "..." } }
+        let currentActiveId = null;
+        let currentFilter = 'all';
+
+        // --- SYSTEM CORE FUNCTIONS ---
+
+        function initSystem() {
+            if(localStorage.getItem('eng_lst_user')) {
+                user = JSON.parse(localStorage.getItem('eng_lst_user'));
+                // Recalculate maxExp incase of formula update
+                if(user.level < MAX_LEVEL) {
+                     user.maxExp = LEVEL_BASE_EXP + (user.level * LEVEL_STEP_EXP);
+                }
+            }
+            if(localStorage.getItem('eng_lst_prog')) {
+                userProgress = JSON.parse(localStorage.getItem('eng_lst_prog'));
+            }
+            renderDashboard();
+        }
+
+        function saveData() {
+            localStorage.setItem('eng_lst_user', JSON.stringify(user));
+            localStorage.setItem('eng_lst_prog', JSON.stringify(userProgress));
+        }
+
+        // --- DASHBOARD RENDERER ---
+
+        function renderDashboard() {
+            const levelEl = document.getElementById('user-level');
+            const expText = document.getElementById('total-exp-text');
+            const expFill = document.getElementById('total-exp-fill');
+
+            levelEl.innerText = user.level;
+            
+            // Level Display Logic
+            if (user.level >= MAX_LEVEL) {
+                levelEl.classList.add('max-level-glow');
+                levelEl.innerText = "MAX";
+                expText.innerText = "MAX LEVEL";
+                expFill.style.width = "100%";
+                expFill.style.backgroundColor = "#ffd700";
+            } else {
+                levelEl.classList.remove('max-level-glow');
+                expText.innerText = `${user.totalExp} / ${user.maxExp}`;
+                
+                let p = (user.totalExp / user.maxExp) * 100;
+                expFill.style.width = (p > 100 ? 100 : p) + "%";
+                expFill.style.backgroundColor = "var(--primary-color)";
+            }
+
+            // Stats Display
+            for(let key in user.stats) {
+                let el = document.getElementById(`stat-${key.toLowerCase().replace(' ','')}`);
+                if(el) el.innerText = user.stats[key];
+            }
+            
+            renderCards();
+        }
+
+        function renderCards() {
+            const container = document.getElementById('card-container');
+            container.innerHTML = "";
+            const search = document.getElementById('search-input').value.toLowerCase();
+
+            dbPrograms.forEach(prog => {
+                if(currentFilter !== 'all' && prog.category !== currentFilter) return;
+                if(search && !prog.title.toLowerCase().includes(search)) return;
+
+                let uProg = userProgress[prog.id] || { currentStep: 0 };
+                let diffColor = prog.diff === 'Hard' ? '#f44336' : (prog.diff === 'Medium' ? '#ff9800' : '#4caf50');
+                
+                // Progress Percent
+                let percent = (uProg.currentStep / 10) * 100;
+
+                container.innerHTML += `
+                    <div class="card" onclick="startActivity(${prog.id})">
+                        <span class="difficulty-badge" style="background:${diffColor}">${prog.diff}</span>
+                        <div>
+                            <span class="cat-badge">${prog.category}</span>
+                            <h3>${prog.title}</h3>
+                            <div class="card-mini-progress">
+                                <div class="card-mini-fill" style="width:${percent}%"></div>
+                            </div>
+                            <small style="color:#aaa;">บทที่: ${uProg.currentStep}/10</small>
+                        </div>
+                        <div class="card-footer">
+                            <span class="card-exp">+${DIFFICULTY[prog.diff]} EXP</span>
+                            <button style="background:transparent; border:none; color:white; font-weight:bold; cursor:pointer;">START ></button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // --- ACTIVITY LOGIC ---
+
+        function startActivity(id) {
+            currentActiveId = id;
+            const prog = dbPrograms.find(p => p.id === id);
+            // Initialize progress if first time
+            if(!userProgress[id]) userProgress[id] = { currentStep: 0, lastDate: null };
+            const uProg = userProgress[id];
+
+            // UI Updates
+            document.getElementById('dt-title').innerText = prog.title;
+            document.getElementById('dt-diff').innerText = prog.diff;
+            document.getElementById('dt-exp').innerText = DIFFICULTY[prog.diff];
+            
+            // Step Progress
+            document.getElementById('dt-progress-text').innerText = `${uProg.currentStep} / 10 บท`;
+            document.getElementById('dt-progress-fill').style.width = `${(uProg.currentStep/10)*100}%`;
+            
+            const btn = document.getElementById('btn-complete');
+            const taskName = document.getElementById('dt-task');
+            const descText = document.getElementById('dt-desc');
+
+            // Check Completion
+            if(uProg.currentStep >= 10) {
+                taskName.innerText = "MISSION COMPLETE";
+                descText.innerText = "คุณฝึกฝนโปรแกรมนี้จนสำเร็จครบทุกบทแล้ว!";
+                btn.innerText = "COMPLETED";
+                btn.disabled = true;
+            } else {
+                // ** ดึงข้อความ Description ตาม Step ปัจจุบัน **
+                taskName.innerText = `บทที่ ${uProg.currentStep + 1}`;
+                descText.innerText = prog.steps[uProg.currentStep]; // โชว์ข้อความที่ไม่ซ้ำกัน
+                
+                // Anti-Cheat (Daily Cooldown)
+                const today = new Date().toDateString();
+                if(uProg.lastDate === today) {
+                    btn.innerText = "รอพรุ่งนี้";
+                    btn.disabled = true;
+                } else {
+                    btn.innerText = "SUCCESS";
+                    btn.disabled = false;
+                }
+            }
+
+            // Switch Page
+            document.getElementById('dashboard-page').classList.add('hidden');
+            document.getElementById('detail-page').classList.remove('hidden');
+        }
+
+        function handleSuccess() {
+            const prog = dbPrograms.find(p => p.id === currentActiveId);
+            let uProg = userProgress[currentActiveId];
+
+            // Double Check Cooldown
+            const today = new Date().toDateString();
+            if(uProg.lastDate === today) {
+                showAlert("⛔ วันนี้ทำไปแล้ว กลับมาใหม่พรุ่งนี้นะ!");
+                return;
+            }
+
+            // Grant Rewards
+            const expGain = DIFFICULTY[prog.diff];
+            uProg.currentStep++;
+            uProg.lastDate = today;
+            user.stats[prog.category] += expGain; 
+            
+            let msg = `✅ สำเร็จ! (+${expGain} EXP)`;
+
+            // Level Logic
+            if (user.level < MAX_LEVEL) {
+                user.totalExp += expGain;
+
+                if(user.totalExp >= user.maxExp) {
+                    user.level++;
+                    
+                    if(user.level === MAX_LEVEL) {
+                        user.totalExp = user.maxExp;
+                        msg += `\n🏆 MAX LEVEL ${MAX_LEVEL}!`;
+                    } else {
+                        user.totalExp = 0; // Reset for new round
+                        user.maxExp = LEVEL_BASE_EXP + (user.level * LEVEL_STEP_EXP); // Formula
+                        msg += `\n🆙 LEVEL UP! Lv.${user.level}`;
+                    }
+                }
+            }
+
+            saveData();
+            showAlert(msg);
+            startActivity(currentActiveId); // Refresh UI to show next step or cooldown
+        }
+
+        // --- UTILITIES ---
+
+        function goBack() {
+            document.getElementById('detail-page').classList.add('hidden');
+            document.getElementById('dashboard-page').classList.remove('hidden');
+            renderDashboard();
+        }
+
+        function filterCat(cat, btn) {
+            currentFilter = cat;
+            document.querySelectorAll('.btn-filter').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            renderCards();
+        }
+
+        function showAlert(msg) {
+            const box = document.getElementById('alert-box');
+            box.innerText = msg;
+            box.style.display = 'block';
+            setTimeout(() => { box.style.display = 'none'; }, 3000);
+        }
+
+        function resetSystem() {
+            if(confirm("ลบข้อมูลทั้งหมดและเริ่มใหม่?")) { 
+                localStorage.clear(); 
+                location.reload(); 
+            }
+        }
+
+        // Start
+        initSystem();
+    </script>
+</body>
+</html>
